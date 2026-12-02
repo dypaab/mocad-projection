@@ -417,18 +417,32 @@ function updateProjPill() {
 async function openProjection() {
   if (state.projWin && !state.projWin.closed) { state.projWin.focus(); return; }
   if (projectionAlive()) { toast("L'écran de projection est déjà ouvert."); return; }
-  let features = 'popup,width=1280,height=720,left=80,top=80';
-  if ('getScreenDetails' in window) {
-    try {
-      const sd = await window.getScreenDetails();
-      const other = sd.screens.find(s => s !== sd.currentScreen && !s.isPrimary) || sd.screens.find(s => s !== sd.currentScreen);
-      if (other) features = `popup,left=${other.availLeft},top=${other.availTop},width=${other.availWidth},height=${other.availHeight}`;
-    } catch (e) { /* autorisation refusée : fenêtre normale */ }
+  // On ouvre la fenêtre TOUT DE SUITE (sinon le navigateur la bloque comme pop-up),
+  // puis on essaie de la déplacer sur le projecteur.
+  const w = window.open('projection.html', 'mocad-projection', 'popup,width=1280,height=720,left=80,top=80');
+  if (!w) {
+    toast("La fenêtre de projection a été bloquée. Autorisez les fenêtres pop-up pour ce site (icône à droite de la barre d'adresse), puis recliquez.", { error: true, ms: 9000 });
+    return;
   }
-  const w = window.open('projection.html', 'mocad-projection', features);
-  if (!w) { toast('La fenêtre a été bloquée. Cliquez encore une fois sur le bouton (ou autorisez les fenêtres pop-up pour ce site).', { error: true, ms: 7000 }); return; }
   state.projWin = w;
-  toast("Placez la nouvelle fenêtre sur le projecteur et cliquez dedans pour le plein écran.", { ms: 6000 });
+  const moved = await moveToProjector(w);
+  toast(moved ? "Écran de projection ouvert sur le projecteur : cliquez une fois dedans pour le plein écran."
+              : "Faites glisser la nouvelle fenêtre sur le projecteur, puis cliquez dedans pour le plein écran.", { ms: 7000 });
+}
+
+async function moveToProjector(w) {
+  try {
+    if (!('getScreenDetails' in window)) return false;
+    if (window.screen.isExtended === false) return false;       // un seul écran : rien à faire
+    const perm = await navigator.permissions?.query({ name: 'window-management' }).catch(() => null);
+    if (perm && perm.state === 'denied') return false;
+    const sd = await Promise.race([window.getScreenDetails(), new Promise((_, rej) => setTimeout(() => rej(new Error('délai')), 20000))]);
+    const other = sd.screens.find(s => s !== sd.currentScreen && !s.isPrimary) || sd.screens.find(s => s !== sd.currentScreen);
+    if (!other || w.closed) return false;
+    w.moveTo(other.availLeft, other.availTop);
+    w.resizeTo(other.availWidth, other.availHeight);
+    return true;
+  } catch (e) { return false; }
 }
 
 channel.onmessage = (ev) => {
