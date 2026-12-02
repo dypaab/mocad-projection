@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>MOCAD · Projection</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313254a'/%3E%3Cpath d='M18 20h28v20H18z' fill='none' stroke='%23ffd36b' stroke-width='4'/%3E%3Cpath d='M26 46h12' stroke='%23ffd36b' stroke-width='4'/%3E%3C/svg%3E">
+<script>try{if(localStorage.getItem('mocad-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}</script>
 <link rel="stylesheet" href="css/control.css">
 </head>
 <body>
@@ -101,6 +102,10 @@
 <dialog id="dlg-settings">
   <form method="dialog" class="dlg">
     <h2>Réglages</h2>
+    <div class="setting">
+      <div><strong>Apparence</strong></div>
+      <div class="theme-row"><button type="button" class="btn" data-theme-btn="light">Clair</button><button type="button" class="btn" data-theme-btn="dark">Sombre</button></div>
+    </div>
     <div class="setting">
       <div><strong>Logo</strong></div>
       <div class="logo-row"><div id="logo-preview" class="logo-preview"></div>

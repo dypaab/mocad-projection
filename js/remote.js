@@ -91,7 +91,14 @@ $('#join-form').addEventListener('submit', (e) => {
 function onData(d) {
   if (!d || typeof d !== 'object') return;
   if (d.type === 'library') { st.groups = d.groups || []; renderGroups(); updateLive(); }
-  else if (d.type === 'state') { Object.assign(st, d); updateLive(); }
+  else if (d.type === 'state') {
+    Object.assign(st, d);
+    if (d.theme) {
+      if (d.theme === 'dark') document.documentElement.dataset.theme = 'dark'; else delete document.documentElement.dataset.theme;
+      try { localStorage.setItem('mocad-theme', d.theme); } catch (e) {}
+    }
+    updateLive();
+  }
   else if (d.type === 'thumb') {
     thumbs.set(d.key, d.url);
     const b = document.querySelector(`.slide[data-key="${CSS.escape(d.key)}"]`);

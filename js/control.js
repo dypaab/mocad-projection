@@ -28,7 +28,7 @@ const remote = createRemoteHost({
     slides: slidesOf(item).map(s => ({ key: s.key, label: s.label, num: s.num || null, kind: s.kind,
       title: s.title, body: s.body, videoId: s.videoId, thumbId: s.thumbId || null })),
   })),
-  state: () => ({ liveKey: state.liveKey, black: state.black, logo: state.logo, volume: state.volume,
+  state: () => ({ theme: currentTheme(), liveKey: state.liveKey, black: state.black, logo: state.logo, volume: state.volume,
     projOpen: projectionAlive(), fullscreen: !!state.proj?.fullscreen }),
   onCommand: handleRemoteCommand,
   onChange: () => updateRemoteUi(),
@@ -46,6 +46,14 @@ function handleRemoteCommand(d) {
       break;
     case 'volume': setVolume(d.value); break;
   }
+}
+
+function currentTheme() { return document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light'; }
+function applyTheme(t) {
+  if (t === 'dark') document.documentElement.dataset.theme = 'dark';
+  else delete document.documentElement.dataset.theme;
+  try { localStorage.setItem('mocad-theme', t); } catch (e) {}
+  document.querySelectorAll('[data-theme-btn]').forEach(b => b.classList.toggle('on', b.dataset.themeBtn === t));
 }
 
 function setVolume(v) {
@@ -587,6 +595,11 @@ $('#file-input').onchange = async (e) => { await importFiles(e.target.files); e.
 $('#btn-add-yt').onclick = () => openYouTubeDialog();
 $('#btn-add-text').onclick = () => openTextDialog();
 $('#btn-settings').onclick = openSettings;
+document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => {
+  applyTheme(b.dataset.themeBtn);
+  db.setSetting('theme', b.dataset.themeBtn);
+  remote.stateChanged();
+}));
 $('#btn-help').onclick = () => $('#dlg-help').showModal();
 $('#opt-autoplay').onchange = (e) => { state.autoplay = e.target.checked; db.setSetting('autoplay', state.autoplay); };
 $('#btn-logo-pick').onclick = () => $('#logo-input').click();
@@ -631,6 +644,7 @@ window.addEventListener('drop', (e) => {
 (async () => {
   state.volume = await db.getSetting('volume', 80);
   state.autoplay = await db.getSetting('autoplay', false);
+  applyTheme(await db.getSetting('theme', 'light'));
   $('#volume').value = state.volume; $('#vol-val').textContent = state.volume;
   await reload();
   await remote.init();
