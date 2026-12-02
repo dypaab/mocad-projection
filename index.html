@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MOCAD · Projection</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313254a'/%3E%3Cpath d='M18 20h28v20H18z' fill='none' stroke='%23ffd36b' stroke-width='4'/%3E%3Cpath d='M26 46h12' stroke='%23ffd36b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/control.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">MOCAD <span>Projection</span></div>
+  <button id="btn-open" class="btn primary" title="Ouvre la fenêtre à placer sur le projecteur">📺 Ouvrir l'écran de projection</button>
+  <span id="proj-status" class="pill off">Écran de projection fermé</span>
+  <div class="spacer"></div>
+  <button id="btn-black" class="btn toggle" title="Touche B">⬛ Écran noir <kbd>B</kbd></button>
+  <button id="btn-logo" class="btn toggle" title="Touche L">✝ Logo <kbd>L</kbd></button>
+  <button id="btn-settings" class="btn ghost" title="Réglages">⚙️</button>
+  <button id="btn-help" class="btn ghost" title="Aide">❓</button>
+</header>
+
+<main class="layout">
+  <section class="library">
+    <div class="add-bar">
+      <button id="btn-add-files" class="btn">📄 Ajouter PDF, images ou vidéos</button>
+      <button id="btn-add-yt" class="btn">▶️ Ajouter YouTube</button>
+      <button id="btn-add-text" class="btn">✏️ Diapo texte</button>
+      <input id="file-input" type="file" multiple accept=".pdf,application/pdf,image/*,video/*" hidden>
+    </div>
+    <div id="items" class="items"></div>
+    <div id="empty" class="empty hidden">
+      <p><strong>Aucun élément pour l'instant.</strong></p>
+      <p>Ajoutez un PDF, des images, des vidéos, un lien YouTube ou une diapo texte avec les boutons ci-dessus,
+        ou glissez-déposez des fichiers dans cette fenêtre.</p>
+    </div>
+  </section>
+
+  <aside class="live">
+    <h2>À l'écran</h2>
+    <div class="preview-box"><div id="preview" class="preview"><div class="preview-empty">Rien n'est affiché</div></div>
+      <div id="preview-black" class="preview-tag hidden">Écran noir</div>
+      <div id="preview-logo" class="preview-tag hidden">Logo</div>
+    </div>
+    <div id="live-name" class="live-name">—</div>
+    <div class="nav-row">
+      <button id="btn-prev" class="btn big">◀ Précédent</button>
+      <button id="btn-next" class="btn big">Suivant ▶</button>
+    </div>
+
+    <div id="media-panel" class="media-panel hidden">
+      <div class="media-row">
+        <button id="btn-play" class="btn big primary">▶ Lecture</button>
+        <button id="btn-restart" class="btn big">⏮ Au début</button>
+      </div>
+      <div class="time-row"><span id="t-cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0"><span id="t-dur">0:00</span></div>
+      <label class="vol-row">🔊 Volume <input id="volume" type="range" min="0" max="100" value="80"><span id="vol-val">80</span></label>
+      <div id="media-warning" class="warning hidden"></div>
+    </div>
+
+    <div class="next-box">
+      <h3>Ensuite</h3>
+      <div id="next-name" class="next-name">—</div>
+    </div>
+    <p class="shortcuts">Raccourcis : <kbd>→</kbd> suivant · <kbd>←</kbd> précédent · <kbd>Espace</kbd> lecture/pause · <kbd>B</kbd> écran noir · <kbd>L</kbd> logo</p>
+  </aside>
+</main>
+
+<div id="drop-zone" class="drop-zone hidden"><div>Déposez vos fichiers ici</div></div>
+<div id="toast" class="toast hidden"></div>
+
+<!-- Dialogue YouTube -->
+<dialog id="dlg-yt">
+  <form method="dialog" class="dlg">
+    <h2>Ajouter une vidéo YouTube</h2>
+    <label>Lien YouTube<input name="url" required placeholder="https://www.youtube.com/watch?v=..." autocomplete="off"></label>
+    <label>Titre (facultatif)<input name="title" placeholder="Ex. : Chant d'entrée" autocomplete="off"></label>
+    <div class="two">
+      <label>Début (min:s, facultatif)<input name="start" placeholder="0:00" autocomplete="off"></label>
+      <label>Fin (min:s, facultatif)<input name="end" placeholder="ex. 4:30" autocomplete="off"></label>
+    </div>
+    <p class="hint">Internet est nécessaire pendant le culte pour lire les vidéos YouTube.</p>
+    <p class="err hidden"></p>
+    <div class="dlg-actions"><button value="cancel" formnovalidate class="btn">Annuler</button><button value="ok" class="btn primary">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<!-- Dialogue Texte -->
+<dialog id="dlg-text">
+  <form method="dialog" class="dlg">
+    <h2>Diapo texte</h2>
+    <label>Titre (facultatif, ex. « Jean 3:16 » ou « Annonces »)<input name="title" autocomplete="off"></label>
+    <label>Texte<textarea name="body" rows="9" placeholder="Tapez le verset ou l'annonce…"></textarea></label>
+    <p class="hint">Pour faire plusieurs diapos d'un coup, séparez-les par une ligne contenant seulement <code>---</code>. Le titre est repris sur chaque diapo.</p>
+    <p class="err hidden"></p>
+    <div class="dlg-actions"><button value="cancel" formnovalidate class="btn">Annuler</button><button value="ok" class="btn primary">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<!-- Réglages -->
+<dialog id="dlg-settings">
+  <form method="dialog" class="dlg">
+    <h2>Réglages</h2>
+    <div class="setting">
+      <div><strong>Logo</strong><div class="hint">Image affichée par le bouton « Logo ».</div></div>
+      <div class="logo-row"><div id="logo-preview" class="logo-preview"></div>
+        <button type="button" id="btn-logo-pick" class="btn">Choisir une image…</button>
+        <button type="button" id="btn-logo-reset" class="btn ghost">Logo par défaut</button>
+        <input id="logo-input" type="file" accept="image/*" hidden></div>
+    </div>
+    <label class="setting check"><input type="checkbox" id="opt-autoplay"> Lancer les vidéos automatiquement dès qu'on clique dessus</label>
+    <div class="setting"><div><strong>Stockage sur ce PC</strong><div id="storage-info" class="hint">…</div></div></div>
+    <div class="setting danger"><div><strong>Tout effacer</strong><div class="hint">Supprime tous les éléments enregistrés dans ce navigateur.</div></div>
+      <button type="button" id="btn-clear-all" class="btn danger">Tout effacer</button></div>
+    <div class="dlg-actions"><button value="ok" class="btn primary">Fermer</button></div>
+  </form>
+</dialog>
+
+<!-- Aide -->
+<dialog id="dlg-help">
+  <form method="dialog" class="dlg help">
+    <h2>Mode d'emploi</h2>
+    <ol>
+      <li>Branchez le projecteur. Dans Windows, choisissez <strong>Étendre</strong> l'affichage (touches <kbd>⊞ Win</kbd> + <kbd>P</kbd>).</li>
+      <li>Cliquez sur <strong>📺 Ouvrir l'écran de projection</strong>. Si Chrome demande l'autorisation de gérer les fenêtres sur plusieurs écrans, acceptez : la fenêtre s'ouvrira directement sur le projecteur. Sinon, faites-la glisser sur le projecteur.</li>
+      <li><strong>Cliquez une fois</strong> sur l'écran de projection : il passe en plein écran et le son des vidéos est autorisé.</li>
+      <li>Revenez sur cette fenêtre et cliquez sur une diapo pour l'afficher.</li>
+    </ol>
+    <h3>Pendant le culte</h3>
+    <ul>
+      <li><kbd>→</kbd> / <kbd>←</kbd> : diapo suivante / précédente (une télécommande de présentation marche aussi).</li>
+      <li><kbd>Espace</kbd> : lecture / pause de la vidéo affichée.</li>
+      <li><kbd>B</kbd> : écran noir. <kbd>L</kbd> : logo. Afficher une diapo les enlève.</li>
+      <li>Le son des vidéos sort par la sortie audio du PC : vérifiez qu'elle est bien reliée à la sono.</li>
+    </ul>
+    <h3>Bon à savoir</h3>
+    <ul>
+      <li>Les fichiers sont gardés dans ce navigateur, sur ce PC. Utilisez toujours le même navigateur (Chrome ou Edge) et n'effacez pas ses données de navigation.</li>
+      <li>Les vidéos YouTube demandent Internet. Les PDF, images et vidéos importés marchent sans Internet une fois la page chargée.</li>
+      <li>Gardez une copie de vos fichiers d'origine ailleurs.</li>
+    </ul>
+    <div class="dlg-actions"><button value="ok" class="btn primary">Compris</button></div>
+  </form>
+</dialog>
+
+<script type="module" src="js/control.js"></script>
+</body>
+</html>
