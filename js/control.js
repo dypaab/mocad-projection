@@ -61,15 +61,15 @@ function setVolume(v) {
 function updateRemoteUi() {
   const info = remote.info();
   const btn = $('#btn-remote');
-  btn.textContent = info.enabled ? `📱 Télécommande${info.connected ? ' · ' + info.connected + ' connectée' + (info.connected > 1 ? 's' : '') : ''}` : '📱 Télécommande';
+  btn.textContent = info.enabled && info.connected ? 'Télécommande reliée' : 'Télécommande';
   btn.classList.toggle('on', info.enabled && info.connected > 0);
   $('#opt-remote').checked = info.enabled;
   $('#remote-body').classList.toggle('hidden', !info.enabled);
   $('#remote-code').textContent = info.code ? info.code.replace(/(.{4})/, '$1 ') : '';
   const link = $('#remote-link'); link.textContent = info.url || ''; link.href = info.url || '#';
   const st = $('#remote-status');
-  const labels = { off: 'Désactivée', connecting: 'Connexion au service…', ready: 'Prête : scannez le QR code avec la tablette.', error: info.lastError || 'Erreur' };
-  st.textContent = labels[info.status] + (info.connected ? ` — ${info.connected} appareil${info.connected > 1 ? 's' : ''} connecté${info.connected > 1 ? 's' : ''}` : '');
+  const labels = { off: 'Désactivée', connecting: 'Connexion…', ready: 'Prête', error: info.lastError || 'Problème de connexion' };
+  st.textContent = info.connected ? `Reliée (${info.connected} appareil${info.connected > 1 ? 's' : ''})` : labels[info.status];
   st.className = 'remote-status ' + info.status;
   const qrBox = $('#remote-qr');
   if (info.url && qrBox.dataset.url !== info.url && window.qrcode) {
@@ -99,7 +99,7 @@ function el(tag, attrs = {}, ...children) {
   for (const c of children.flat()) if (c != null) e.append(c);
   return e;
 }
-const ICONS = { pdf: '📄', image: '🖼️', video: '🎬', youtube: '▶️', text: '✏️' };
+const ICONS = { pdf: 'PDF', image: 'Image', video: 'Vidéo', youtube: 'YouTube', text: 'Texte' };
 const KIND_LABEL = { pdf: 'PDF', image: 'Image', video: 'Vidéo', youtube: 'YouTube', text: 'Texte' };
 
 // ======================= Diapos =======================
@@ -139,7 +139,7 @@ function showSlide(s, { autoplay = state.autoplay } = {}) {
   // Afficher une diapo enlève l'écran noir et le logo.
   if (state.black) setBlack(false);
   if (state.logo) setLogo(false);
-  if (!projectionAlive()) toast("L'écran de projection n'est pas ouvert : cliquez sur « Ouvrir l'écran de projection ».", { ms: 5000 });
+  if (!projectionAlive()) toast("La projection n'est pas ouverte.", { ms: 4000 });
   updateLive();
 }
 function go(delta) {
@@ -177,7 +177,7 @@ async function thumbFor(s) {
   }
   const url = await blobUrl(s.thumbId || (s.kind === 'image' ? s.blobId : null));
   if (url) return el('img', { src: url, alt: '', loading: 'lazy' });
-  return el('div', { class: 'video-ph' }, s.kind === 'video' ? '🎬' : '🖼️');
+  return el('div', { class: 'video-ph' }, s.kind === 'video' ? 'Vidéo' : 'Image');
 }
 
 async function render() {
@@ -187,17 +187,17 @@ async function render() {
   $('#empty').classList.toggle('hidden', state.items.length > 0);
   for (const [idx, item] of state.items.entries()) {
     const meta = item.kind === 'pdf' ? `${item.pages.length} page${item.pages.length > 1 ? 's' : ''}`
-      : item.kind === 'youtube' ? youtubeMeta(item) : KIND_LABEL[item.kind];
+      : item.kind === 'youtube' ? youtubeMeta(item) : '';
     const actions = el('div', { class: 'actions' },
       el('button', { class: 'btn small ghost', title: 'Monter', disabled: idx === 0 ? '' : null, onclick: () => move(item, -1) }, '↑'),
       el('button', { class: 'btn small ghost', title: 'Descendre', disabled: idx === state.items.length - 1 ? '' : null, onclick: () => move(item, 1) }, '↓'),
-      el('button', { class: 'btn small ghost', title: 'Modifier / renommer', onclick: () => edit(item) }, '✏️'),
-      el('button', { class: 'btn small ghost', title: 'Supprimer', onclick: () => remove(item) }, '🗑'));
+      el('button', { class: 'btn small ghost', title: 'Modifier', onclick: () => edit(item) }, 'Modifier'),
+      el('button', { class: 'btn small ghost', title: 'Supprimer', onclick: () => remove(item) }, 'Supprimer'));
     const head = el('div', { class: 'item-head' }, el('span', { class: 'ico' }, ICONS[item.kind]),
       el('span', { class: 'name', title: item.name }, item.name), el('span', { class: 'meta' }, meta), actions);
     const grid = el('div', { class: 'slides' });
     for (const s of slidesOf(item)) {
-      const badge = s.kind === 'video' ? '🎬 Vidéo' : s.kind === 'youtube' ? '▶️ YouTube' : null;
+      const badge = s.kind === 'video' ? 'Vidéo' : s.kind === 'youtube' ? 'YouTube' : null;
       const btn = el('button', { class: 'slide', 'data-key': s.key, title: s.label, onclick: () => showSlide(s) },
         await thumbFor(s), s.num ? el('span', { class: 'num' }, String(s.num)) : null,
         badge ? el('span', { class: 'badge' }, badge) : null, el('span', { class: 'live-tag' }, 'À L\'ÉCRAN'));
@@ -210,7 +210,7 @@ async function render() {
 }
 function youtubeMeta(item) {
   const a = item.start ? formatTime(item.start) : '0:00';
-  return item.end ? `YouTube · ${a} → ${formatTime(item.end)}` : item.start ? `YouTube · dès ${a}` : 'YouTube';
+  return item.end ? `de ${a} à ${formatTime(item.end)}` : item.start ? `à partir de ${a}` : '';
 }
 
 async function updateLive() {
@@ -243,7 +243,7 @@ function updateMediaPanel() {
   const s = state.slides[liveIndex()];
   const fresh = p && s && p.key === s.key;
   const playing = fresh && p.state === 'playing';
-  $('#btn-play').textContent = playing ? '⏸ Pause' : '▶ Lecture';
+  $('#btn-play').textContent = playing ? 'Pause' : 'Lecture';
   $('#t-cur').textContent = formatTime(fresh ? p.time : 0);
   $('#t-dur').textContent = formatTime(fresh ? p.duration : 0);
   if (!state.seeking) $('#seek').value = fresh && p.duration ? Math.round((p.time / p.duration) * 1000) : 0;
@@ -251,7 +251,7 @@ function updateMediaPanel() {
   let warn = fresh ? p.warning : null;
   if (fresh && p.state === 'loading') warn = warn || 'Chargement…';
   if (fresh && p.state === 'ended') warn = 'Vidéo terminée.';
-  if (!warn && fresh && p.muted && playing) warn = "Son coupé : cliquez une fois sur l'écran de projection pour activer le son.";
+  if (!warn && fresh && p.muted && playing) warn = 'Son coupé : cliquez une fois dans la projection.';
   w.textContent = warn || '';
   w.classList.toggle('hidden', !warn);
 }
@@ -380,7 +380,7 @@ async function importFiles(files) {
       if (type === 'application/pdf' || /\.pdf$/i.test(f.name)) item = await importPdf(f);
       else if (type.startsWith('image/')) { toast(`Import de « ${f.name} »…`, { ms: 0 }); item = await importImage(f); }
       else if (type.startsWith('video/') || /\.(mp4|webm|mov|m4v|ogv)$/i.test(f.name)) { toast(`Import de « ${f.name} »…`, { ms: 0 }); item = await importVideo(f); }
-      else { toast(`« ${f.name} » : type de fichier non pris en charge.`, { error: true, ms: 5000 }); continue; }
+      else { toast(`« ${f.name} » : format non pris en charge.`, { error: true, ms: 5000 }); continue; }
       item.order = order++;
       item.createdAt = Date.now();
       await db.putItem(item);
@@ -388,7 +388,7 @@ async function importFiles(files) {
     } catch (e) {
       console.error(e);
       const quota = e && (e.name === 'QuotaExceededError');
-      toast(quota ? 'Plus de place pour enregistrer ce fichier sur ce PC.' : `Impossible d'importer « ${f.name} ».`, { error: true, ms: 6000 });
+      toast(quota ? 'Plus de place sur ce PC.' : `Impossible d'importer « ${f.name} ».`, { error: true, ms: 6000 });
     }
   }
   await reload();
@@ -414,10 +414,10 @@ async function openYouTubeDialog(item = null) {
     const end = f.end.value.trim() ? parseTime(f.end.value) : 0;
     let problem = null;
     if (!yt) problem = "Ce lien YouTube n'est pas reconnu.";
-    else if (Number.isNaN(start) || Number.isNaN(end)) problem = 'Écrivez le début et la fin comme 1:30 (minutes:secondes).';
+    else if (Number.isNaN(start) || Number.isNaN(end)) problem = 'Écrivez les temps comme 1:30.';
     else if (end && end <= start) problem = 'La fin doit être après le début.';
     if (problem) { err.textContent = problem; err.classList.remove('hidden'); continue; }
-    const data = { kind: 'youtube', videoId: yt.id, start, end, name: f.title.value.trim() || `Vidéo YouTube (${yt.id})` };
+    const data = { kind: 'youtube', videoId: yt.id, start, end, name: f.title.value.trim() || 'Vidéo YouTube' };
     if (item) Object.assign(item, data); else item = { id: uid(), ...data, order: nextOrder(), createdAt: Date.now() };
     await db.putItem(item);
     await reload();
@@ -432,7 +432,7 @@ async function openTextDialog(item = null) {
     const r = await dialogResult(dlg);
     if (r !== 'ok') return;
     const title = f.title.value.trim(), body = f.body.value.replace(/\s+$/, '');
-    if (!title && !body.trim()) { err.textContent = 'Écrivez au moins un titre ou un texte.'; err.classList.remove('hidden'); continue; }
+    if (!title && !body.trim()) { err.textContent = 'Le texte est vide.'; err.classList.remove('hidden'); continue; }
     const name = title || body.trim().split('\n')[0].slice(0, 50);
     const data = { kind: 'text', title, body, name };
     if (item) Object.assign(item, data); else item = { id: uid(), ...data, order: nextOrder(), createdAt: Date.now() };
@@ -461,7 +461,7 @@ async function openSettings() {
     const est = await navigator.storage.estimate();
     const persisted = await navigator.storage.persisted?.();
     const mo = (n) => (n / 1024 / 1024).toFixed(0) + ' Mo';
-    info.textContent = `Utilisé : ${mo(est.usage || 0)} sur ${mo(est.quota || 0)} disponibles.` + (persisted ? ' Stockage protégé ✓' : '');
+    info.textContent = `Utilisé : ${mo(est.usage || 0)} sur ${mo(est.quota || 0)} disponibles.` + (persisted ? ' (protégé)' : '');
   } catch (e) { info.textContent = 'Information indisponible.'; }
   $('#dlg-settings').showModal();
 }
@@ -474,26 +474,26 @@ function updateProjPill() {
   if (sig !== lastProjSig) { lastProjSig = sig; remote.stateChanged(); }
   const pill = $('#proj-status');
   pill.className = 'pill';
-  if (!projectionAlive()) { pill.classList.add('off'); pill.textContent = 'Écran de projection fermé'; }
-  else if (state.proj?.fullscreen) { pill.classList.add('ok'); pill.textContent = 'Projection : plein écran ✓'; }
+  if (!projectionAlive()) { pill.classList.add('off'); pill.textContent = 'Projection fermée'; }
+  else if (state.proj?.fullscreen) { pill.classList.add('ok'); pill.textContent = 'Plein écran'; }
   else { pill.classList.add('warn'); pill.textContent = 'Cliquez sur la projection pour le plein écran'; }
-  $('#btn-open').textContent = projectionAlive() ? '📺 Projection ouverte' : "📺 Ouvrir l'écran de projection";
+  $('#btn-open').textContent = projectionAlive() ? 'Projection ouverte' : 'Ouvrir la projection';
 }
 
 async function openProjection() {
   if (state.projWin && !state.projWin.closed) { state.projWin.focus(); return; }
-  if (projectionAlive()) { toast("L'écran de projection est déjà ouvert."); return; }
+  if (projectionAlive()) { toast('La projection est déjà ouverte.'); return; }
   // On ouvre la fenêtre TOUT DE SUITE (sinon le navigateur la bloque comme pop-up),
   // puis on essaie de la déplacer sur le projecteur.
   const w = window.open('projection.html', 'mocad-projection', 'popup,width=1280,height=720,left=80,top=80');
   if (!w) {
-    toast("La fenêtre de projection a été bloquée. Autorisez les fenêtres pop-up pour ce site (icône à droite de la barre d'adresse), puis recliquez.", { error: true, ms: 9000 });
+    toast("Le navigateur a bloqué la fenêtre. Autorisez les pop-up pour ce site, puis recliquez.", { error: true, ms: 8000 });
     return;
   }
   state.projWin = w;
   const moved = await moveToProjector(w);
-  toast(moved ? "Écran de projection ouvert sur le projecteur : cliquez une fois dedans pour le plein écran."
-              : "Faites glisser la nouvelle fenêtre sur le projecteur, puis cliquez dedans pour le plein écran.", { ms: 7000 });
+  toast(moved ? 'Cliquez dans la projection pour le plein écran.'
+              : 'Glissez la fenêtre sur le projecteur, puis cliquez dedans.', { ms: 6000 });
 }
 
 async function moveToProjector(w) {
@@ -574,7 +574,7 @@ $('#volume').oninput = (e) => setVolume(e.target.value);
 $('#btn-remote').onclick = () => { updateRemoteUi(); $('#dlg-remote').showModal(); };
 $('#opt-remote').onchange = (e) => remote.enable(e.target.checked);
 $('#btn-remote-newcode').onclick = () => {
-  if (confirm("Changer le code ? Les appareils déjà reliés devront scanner le nouveau QR code.")) remote.newCode();
+  if (confirm('Changer le code ? Il faudra rescanner le QR code.')) remote.newCode();
 };
 $('#seek').addEventListener('pointerdown', () => { state.seeking = true; });
 $('#seek').addEventListener('change', (e) => {
@@ -608,7 +608,7 @@ $('#btn-logo-reset').onclick = async () => {
   send({ type: 'logo-updated' });
 };
 $('#btn-clear-all').onclick = async () => {
-  if (!confirm('Supprimer TOUS les éléments enregistrés ? Cette action est définitive.')) return;
+  if (!confirm('Tout effacer ? On ne pourra pas revenir en arrière.')) return;
   state.liveKey = null; send({ type: 'clear' });
   await db.clearAll();
   await db.setSetting('logoBlobId', null);

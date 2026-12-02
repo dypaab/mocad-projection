@@ -38,7 +38,7 @@ function start() {
   peer.on('error', (err) => {
     if (err.type === 'peer-unavailable') {
       setConn('PC introuvable', 'err');
-      showWarn("Le PC n'est pas joignable. Vérifiez que la page MOCAD Projection est ouverte sur le PC, avec la télécommande activée, et que le code est le bon.");
+      showWarn("Le PC ne répond pas. Vérifiez que la page est ouverte sur le PC et que la télécommande est activée.");
       scheduleRetry(4000);
     } else if (err.type === 'network' || err.type === 'server-error' || err.type === 'socket-error' || err.type === 'socket-closed') {
       setConn('Pas de réseau', 'err');
@@ -61,7 +61,7 @@ function openConn() {
   if (conn) { try { conn.close(); } catch (e) {} }
   const c = peer.connect(PEER_PREFIX + code, { reliable: true });
   conn = c;
-  c.on('open', () => { if (conn !== c) return; connected = true; setConn('Connecté au PC', 'ok'); showWarn(null); });
+  c.on('open', () => { if (conn !== c) return; connected = true; setConn('Connecté', 'ok'); showWarn(null); });
   c.on('data', onData);
   const lost = () => {
     if (conn !== c) return;
@@ -73,7 +73,7 @@ function openConn() {
   c.on('error', lost);
 }
 function cmd(m) { if (conn && conn.open) conn.send(m); else flashConn(); }
-function flashConn() { setConn(connected ? 'Connecté au PC' : 'Non connecté', connected ? 'ok' : 'err'); }
+function flashConn() { setConn(connected ? 'Connecté' : 'Non connecté', connected ? 'ok' : 'err'); }
 
 function showJoin() {
   $('#app').classList.add('hidden');
@@ -105,16 +105,16 @@ function thumbNode(s) {
   if (s.kind === 'text') return el('div', { class: 'mini-text' }, s.title ? el('b', {}, s.title) : null, el('span', {}, s.body || ''));
   if (s.kind === 'youtube') return el('img', { src: `https://i.ytimg.com/vi/${s.videoId}/mqdefault.jpg`, alt: '' });
   if (thumbs.has(s.key)) return el('img', { src: thumbs.get(s.key), alt: '' });
-  return el('div', { class: 'ph' }, s.kind === 'video' ? '🎬' : '🖼️');
+  return el('div', { class: 'ph' }, s.kind === 'video' ? 'Vidéo' : 'Image');
 }
 function renderGroups() {
   const box = $('#groups');
   box.innerHTML = '';
-  if (!st.groups.length) { box.append(el('div', { class: 'empty' }, "La bibliothèque du PC est vide. Ajoutez des éléments depuis le PC.")); return; }
+  if (!st.groups.length) { box.append(el('div', { class: 'empty' }, 'Rien pour l\'instant. Ajoutez des fichiers depuis le PC.')); return; }
   for (const g of st.groups) {
     const grid = el('div', { class: 'grid' });
     for (const s of g.slides) {
-      const badge = s.kind === 'video' ? '🎬' : s.kind === 'youtube' ? '▶️' : null;
+      const badge = s.kind === 'video' ? 'Vidéo' : s.kind === 'youtube' ? 'YouTube' : null;
       grid.append(el('button', { class: 'slide', 'data-key': s.key, title: s.label, onclick: () => cmd({ cmd: 'show', key: s.key }) },
         thumbNode(s), s.num ? el('span', { class: 'num' }, String(s.num)) : null, badge ? el('span', { class: 'badge' }, badge) : null));
     }
@@ -128,14 +128,14 @@ function updateLive() {
   const s = all[i];
   document.querySelectorAll('.slide').forEach(b => b.classList.toggle('live', b.dataset.key === st.liveKey));
   const ln = $('#live-name'); ln.innerHTML = '';
-  if (s) ln.append(el('b', {}, "À L'ÉCRAN"), s.label); else ln.textContent = "Rien n'est affiché";
+  if (s) ln.append(el('b', {}, 'EN COURS'), s.label); else ln.textContent = "Rien n'est affiché";
   $('#b-prev').disabled = i <= 0;
   $('#b-next').disabled = !all.length || i >= all.length - 1;
   $('#b-black').classList.toggle('on', !!st.black);
   $('#b-logo').classList.toggle('on', !!st.logo);
   if (!volDragging) { $('#volume').value = st.volume; $('#vol-val').textContent = st.volume; }
-  showWarn(!st.projOpen ? "L'écran de projection n'est pas ouvert sur le PC (bouton « 📺 Ouvrir l'écran de projection »)."
-    : !st.fullscreen ? "Sur le PC, cliquez une fois sur l'écran de projection pour le mettre en plein écran." : null);
+  showWarn(!st.projOpen ? "La projection n'est pas ouverte sur le PC."
+    : !st.fullscreen ? "Sur le PC, cliquez dans la projection pour le plein écran." : null);
   const isMedia = s && (s.kind === 'video' || s.kind === 'youtube');
   $('#media').classList.toggle('hidden', !isMedia);
   if (isMedia) updateMedia();
@@ -146,13 +146,13 @@ function updateMedia() {
   const p = st.media;
   const fresh = p && p.key === st.liveKey;
   const playing = fresh && p.state === 'playing';
-  $('#b-play').textContent = playing ? '⏸ Pause' : '▶ Lecture';
+  $('#b-play').textContent = playing ? 'Pause' : 'Lecture';
   $('#t-cur').textContent = formatTime(fresh ? p.time : 0);
   $('#t-dur').textContent = formatTime(fresh ? p.duration : 0);
   if (!seeking) $('#seek').value = fresh && p.duration ? Math.round(p.time / p.duration * 1000) : 0;
   let warn = fresh ? p.warning : null;
   if (fresh && p.state === 'ended') warn = 'Vidéo terminée.';
-  if (!warn && fresh && p.muted && playing) warn = "Son coupé : sur le PC, cliquez une fois sur l'écran de projection.";
+  if (!warn && fresh && p.muted && playing) warn = 'Son coupé : sur le PC, cliquez une fois dans la projection.';
   const w = $('#media-warn'); w.textContent = warn || ''; w.classList.toggle('hidden', !warn);
 }
 

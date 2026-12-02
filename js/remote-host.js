@@ -54,9 +54,9 @@ export function createRemoteHost(api) {
       if (t === 'peer-unavailable') return; // sans objet côté PC
       status = 'error';
       lastError = t === 'unavailable-id'
-        ? 'Ce code est déjà utilisé (la page est peut-être ouverte deux fois). Nouvelle tentative…'
+        ? 'Cette page est sans doute ouverte deux fois.'
         : t === 'browser-incompatible' ? 'Navigateur non compatible.'
-        : 'Pas de connexion au service de télécommande. Nouvelle tentative…';
+        : 'Pas de connexion. Nouvel essai…';
       changed();
       if (enabled && t !== 'browser-incompatible') retryTimer = setTimeout(connect, 5000);
     });

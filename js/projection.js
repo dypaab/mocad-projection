@@ -142,7 +142,7 @@ async function show(slide, opts = {}) {
     v.addEventListener('play', () => { cur.state = 'playing'; layer.classList.remove('media-ended'); sendStatus(); });
     v.addEventListener('pause', () => { if (!v.ended) { cur.state = 'paused'; sendStatus(); } });
     v.addEventListener('ended', () => { cur.state = 'ended'; layer.classList.add('media-ended'); sendStatus(); });
-    v.addEventListener('error', () => { cur.state = 'error'; cur.warning = 'Impossible de lire cette vidéo (format non pris en charge ?)'; sendStatus(); });
+    v.addEventListener('error', () => { cur.state = 'error'; cur.warning = 'Impossible de lire cette vidéo.'; sendStatus(); });
     layer.appendChild(v);
     reveal(layer);
     if (opts.autoplay) playVideo(v);
@@ -157,9 +157,9 @@ async function show(slide, opts = {}) {
       await loadYouTubeApi();
     } catch (e) {
       cur.state = 'error';
-      cur.warning = "YouTube inaccessible : vérifiez la connexion Internet.";
+      cur.warning = "YouTube ne répond pas. Vérifiez Internet.";
       sendStatus();
-      flash("YouTube inaccessible : vérifiez la connexion Internet.");
+      flash("YouTube ne répond pas. Vérifiez Internet.");
       return;
     }
     if (token !== showToken) return;
@@ -186,7 +186,7 @@ async function show(slide, opts = {}) {
         },
         onError: (ev) => {
           cur.state = 'error';
-          const codes = { 2: 'lien invalide', 5: 'erreur du lecteur', 100: 'vidéo introuvable ou privée', 101: "l'auteur interdit sa lecture hors de YouTube", 150: "l'auteur interdit sa lecture hors de YouTube" };
+          const codes = { 2: 'lien invalide', 5: 'erreur du lecteur', 100: 'vidéo introuvable ou privée', 101: "cette vidéo ne peut être lue que sur YouTube", 150: "cette vidéo ne peut être lue que sur YouTube" };
           const m = 'YouTube : ' + (codes[ev.data] || ('erreur ' + ev.data));
           flash(m);
           cur.warning = m;
@@ -207,9 +207,9 @@ async function playVideo(v) {
     try {
       v.muted = true;
       await v.play();
-      if (current) current.warning = "Lecture sans le son : cliquez une fois sur l'écran de projection pour activer le son.";
+      if (current) current.warning = 'Son coupé : cliquez une fois dans la projection.';
       sendStatus();
-      flash("Cliquez une fois sur cet écran pour activer le son.", 8000);
+      flash('Cliquez ici pour avoir le son.', 8000);
     } catch (e2) { sendStatus('Lecture impossible.'); }
   }
 }
