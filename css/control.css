@@ -5,6 +5,7 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
   font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; font-size: 15px; }
+body { display: flex; flex-direction: column; }
 .hidden { display: none !important; }
 kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px;
   font: 12px/18px inherit; background: var(--panel2); color: var(--text); }
@@ -22,7 +23,7 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .btn.toggle.on kbd { color: #111; background: #ffe39b; }
 .btn.small { padding: 4px 8px; font-size: 13px; border-radius: 7px; }
 
-.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px;
+.topbar { flex: none; position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; padding: 10px 16px;
   background: #0a0f1c; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
 .brand { font-weight: 800; font-size: 20px; letter-spacing: .04em; margin-right: 6px; }
 .brand span { color: var(--accent); font-weight: 600; }
@@ -31,7 +32,7 @@ kbd { display: inline-block; padding: 0 6px; border: 1px solid var(--line); bord
 .pill.ok { color: #c9f5dc; border-color: var(--green); background: rgba(47,191,113,.15); }
 .pill.warn { color: #ffe7a8; border-color: var(--accent); background: rgba(255,211,107,.12); }
 
-.layout { display: grid; grid-template-columns: 1fr 380px; gap: 0; height: calc(100% - 59px); }
+.layout { display: grid; grid-template-columns: 1fr 380px; gap: 0; flex: 1; min-height: 0; }
 .library { overflow: auto; padding: 14px 16px 40px; }
 .live { background: var(--panel); border-left: 1px solid var(--line); padding: 14px 16px; overflow: auto; display: flex; flex-direction: column; gap: 10px; }
 .live h2 { margin: 0; font-size: 15px; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); }
@@ -111,7 +112,18 @@ dialog::backdrop { background: rgba(0,0,0,.6); }
 .help ol, .help ul { margin: 0; padding-left: 20px; line-height: 1.6; }
 .help h3 { margin: 6px 0 0; font-size: 15px; }
 
+@media (max-width: 1250px) { .topbar kbd { display: none; } }
 @media (max-width: 900px) {
-  .layout { grid-template-columns: 1fr; height: auto; }
+  body { display: block; }
+  .layout { grid-template-columns: 1fr; }
   .live { border-left: 0; border-top: 1px solid var(--line); }
 }
+
+.remote-body { display: grid; grid-template-columns: 200px 1fr; gap: 16px; align-items: start; }
+.remote-qr { background: #fff; border-radius: 10px; padding: 6px; width: 200px; height: 200px; }
+.remote-qr svg { width: 100%; height: 100%; display: block; }
+.remote-side { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; min-width: 0; }
+.remote-link { color: #8fb3ff; word-break: break-all; font-size: 13px; }
+.remote-code { font: 700 26px/1.2 ui-monospace, Consolas, monospace; letter-spacing: .12em; color: var(--accent); }
+.remote-status { font-size: 13px; padding: 4px 8px; border-radius: 6px; background: var(--panel2); }
+.remote-status.ready { color: #c9f5dc; } .remote-status.error { color: #ff9a9d; }

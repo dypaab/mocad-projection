@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0a0f1c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>MOCAD · Télécommande</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%2313254a'/%3E%3Cpath d='M18 20h28v20H18z' fill='none' stroke='%23ffd36b' stroke-width='4'/%3E%3Cpath d='M26 46h12' stroke='%23ffd36b' stroke-width='4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/remote.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand">MOCAD <span>Télécommande</span></div>
+  <span id="conn" class="pill">Connexion…</span>
+</header>
+
+<section id="join" class="join hidden">
+  <h1>Relier cette tablette au PC</h1>
+  <p>Sur le PC, cliquez sur <strong>📱 Télécommande</strong>, activez-la, puis scannez le QR code. Ou tapez le code affiché :</p>
+  <form id="join-form"><input id="join-code" placeholder="Code (8 caractères)" autocomplete="off" autocapitalize="none" spellcheck="false"><button class="btn primary">Se connecter</button></form>
+</section>
+
+<section id="app" class="hidden">
+  <div class="controls">
+    <div id="live-name" class="live-name">Rien n'est affiché</div>
+    <div id="proj-warn" class="warn hidden"></div>
+    <div class="row">
+      <button id="b-prev" class="btn big">◀ Précédent</button>
+      <button id="b-next" class="btn big primary">Suivant ▶</button>
+    </div>
+    <div class="row">
+      <button id="b-black" class="btn toggle">⬛ Écran noir</button>
+      <button id="b-logo" class="btn toggle">✝ Logo</button>
+    </div>
+    <div id="media" class="media hidden">
+      <div class="row">
+        <button id="b-play" class="btn big primary">▶ Lecture</button>
+        <button id="b-restart" class="btn big">⏮ Au début</button>
+      </div>
+      <div class="time"><span id="t-cur">0:00</span><input id="seek" type="range" min="0" max="1000" value="0"><span id="t-dur">0:00</span></div>
+      <label class="vol">🔊 <input id="volume" type="range" min="0" max="100" value="80"><span id="vol-val">80</span></label>
+      <div id="media-warn" class="warn hidden"></div>
+    </div>
+  </div>
+  <div id="groups" class="groups"></div>
+</section>
+
+<script src="lib/peerjs.min.js"></script>
+<script type="module" src="js/remote.js"></script>
+</body>
+</html>

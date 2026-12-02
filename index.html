@@ -15,6 +15,7 @@
   <div class="spacer"></div>
   <button id="btn-black" class="btn toggle" title="Touche B">⬛ Écran noir <kbd>B</kbd></button>
   <button id="btn-logo" class="btn toggle" title="Touche L">✝ Logo <kbd>L</kbd></button>
+  <button id="btn-remote" class="btn toggle" title="Piloter depuis une tablette ou un téléphone">📱 Télécommande</button>
   <button id="btn-settings" class="btn ghost" title="Réglages">⚙️</button>
   <button id="btn-help" class="btn ghost" title="Aide">❓</button>
 </header>
@@ -115,6 +116,28 @@
   </form>
 </dialog>
 
+<!-- Télécommande -->
+<dialog id="dlg-remote">
+  <form method="dialog" class="dlg">
+    <h2>📱 Télécommande</h2>
+    <p class="hint">Pilotez la projection depuis une tablette ou un téléphone. Les fichiers restent sur ce PC ; la tablette affiche seulement les miniatures et les boutons. Internet est nécessaire sur les deux appareils.</p>
+    <label class="setting check"><input type="checkbox" id="opt-remote"> Activer la télécommande</label>
+    <div id="remote-body" class="remote-body hidden">
+      <div id="remote-qr" class="remote-qr"></div>
+      <div class="remote-side">
+        <div class="hint">Scannez ce QR code avec l'appareil photo de la tablette, ou ouvrez ce lien :</div>
+        <a id="remote-link" class="remote-link" target="_blank" rel="noopener"></a>
+        <div class="hint">Code :</div>
+        <div id="remote-code" class="remote-code"></div>
+        <div id="remote-status" class="remote-status"></div>
+        <button type="button" id="btn-remote-newcode" class="btn small">Changer le code</button>
+      </div>
+    </div>
+    <p class="hint">Gardez ce code pour vous : toute personne qui l'a peut piloter l'écran. En cas de doute, changez-le.</p>
+    <div class="dlg-actions"><button value="ok" class="btn primary">Fermer</button></div>
+  </form>
+</dialog>
+
 <!-- Aide -->
 <dialog id="dlg-help">
   <form method="dialog" class="dlg help">
@@ -131,6 +154,7 @@
       <li><kbd>Espace</kbd> : lecture / pause de la vidéo affichée.</li>
       <li><kbd>B</kbd> : écran noir. <kbd>L</kbd> : logo. Afficher une diapo les enlève.</li>
       <li>Le son des vidéos sort par la sortie audio du PC : vérifiez qu'elle est bien reliée à la sono.</li>
+      <li>Pour piloter depuis une tablette : bouton <strong>📱 Télécommande</strong>, puis scannez le QR code. La fenêtre de contrôle et l'écran de projection restent ouverts sur ce PC.</li>
     </ul>
     <h3>Bon à savoir</h3>
     <ul>
@@ -142,6 +166,8 @@
   </form>
 </dialog>
 
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
 <script type="module" src="js/control.js"></script>
 </body>
 </html>

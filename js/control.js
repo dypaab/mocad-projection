@@ -1,6 +1,7 @@
 // Fenêtre de contrôle : bibliothèque, import, pilotage de l'écran de projection.
 import { db, uid, blobUrl, forgetUrl, CHANNEL } from './db.js';
 import { parseYouTube, parseTime, formatTime, splitTextSlides } from './utils.js';
+import { createRemoteHost } from './remote-host.js';
 
 const $ = (s) => document.querySelector(s);
 const channel = new BroadcastChannel(CHANNEL);
@@ -19,6 +20,64 @@ const state = {
   proj: null,          // dernier statut reçu
   seeking: false,
 };
+
+// ======================= Télécommande (tablette / téléphone) =======================
+const remote = createRemoteHost({
+  library: () => state.items.map(item => ({
+    itemId: item.id, name: item.name, kind: item.kind,
+    slides: slidesOf(item).map(s => ({ key: s.key, label: s.label, num: s.num || null, kind: s.kind,
+      title: s.title, body: s.body, videoId: s.videoId, thumbId: s.thumbId || null })),
+  })),
+  state: () => ({ liveKey: state.liveKey, black: state.black, logo: state.logo, volume: state.volume,
+    projOpen: projectionAlive(), fullscreen: !!state.proj?.fullscreen }),
+  onCommand: handleRemoteCommand,
+  onChange: () => updateRemoteUi(),
+});
+
+function handleRemoteCommand(d) {
+  switch (d.cmd) {
+    case 'show': { const s = state.slides.find(x => x.key === d.key); if (s) showSlide(s); break; }
+    case 'next': go(1); break;
+    case 'prev': go(-1); break;
+    case 'black': setBlack(typeof d.on === 'boolean' ? d.on : !state.black); break;
+    case 'logo': setLogo(typeof d.on === 'boolean' ? d.on : !state.logo); break;
+    case 'media':
+      if (['play', 'pause', 'toggle', 'restart', 'seek'].includes(d.action)) send({ type: 'media', action: d.action, value: d.value });
+      break;
+    case 'volume': setVolume(d.value); break;
+  }
+}
+
+function setVolume(v) {
+  state.volume = Math.max(0, Math.min(100, Math.round(Number(v) || 0)));
+  $('#volume').value = state.volume;
+  $('#vol-val').textContent = state.volume;
+  send({ type: 'media', action: 'volume', value: state.volume });
+  clearTimeout(setVolume.t);
+  setVolume.t = setTimeout(() => db.setSetting('volume', state.volume), 500);
+  remote.stateChanged();
+}
+
+function updateRemoteUi() {
+  const info = remote.info();
+  const btn = $('#btn-remote');
+  btn.textContent = info.enabled ? `📱 Télécommande${info.connected ? ' · ' + info.connected + ' connectée' + (info.connected > 1 ? 's' : '') : ''}` : '📱 Télécommande';
+  btn.classList.toggle('on', info.enabled && info.connected > 0);
+  $('#opt-remote').checked = info.enabled;
+  $('#remote-body').classList.toggle('hidden', !info.enabled);
+  $('#remote-code').textContent = info.code ? info.code.replace(/(.{4})/, '$1 ') : '';
+  const link = $('#remote-link'); link.textContent = info.url || ''; link.href = info.url || '#';
+  const st = $('#remote-status');
+  const labels = { off: 'Désactivée', connecting: 'Connexion au service…', ready: 'Prête : scannez le QR code avec la tablette.', error: info.lastError || 'Erreur' };
+  st.textContent = labels[info.status] + (info.connected ? ` — ${info.connected} appareil${info.connected > 1 ? 's' : ''} connecté${info.connected > 1 ? 's' : ''}` : '');
+  st.className = 'remote-status ' + info.status;
+  const qrBox = $('#remote-qr');
+  if (info.url && qrBox.dataset.url !== info.url && window.qrcode) {
+    const qr = window.qrcode(0, 'M'); qr.addData(info.url); qr.make();
+    qrBox.innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    qrBox.dataset.url = info.url;
+  }
+}
 
 // ======================= Utilitaires d'interface =======================
 function toast(text, { error = false, ms = 3500 } = {}) {
@@ -98,12 +157,14 @@ function setBlack(on) {
   send({ type: 'black', on });
   $('#btn-black').classList.toggle('on', on);
   $('#preview-black').classList.toggle('hidden', !on);
+  remote.stateChanged();
 }
 function setLogo(on) {
   state.logo = on;
   send({ type: 'logo', on });
   $('#btn-logo').classList.toggle('on', on);
   $('#preview-logo').classList.toggle('hidden', !on);
+  remote.stateChanged();
 }
 
 // ======================= Rendu de la bibliothèque =======================
@@ -145,6 +206,7 @@ async function render() {
     box.append(el('div', { class: 'item' }, head, grid));
   }
   updateLive();
+  remote.libraryChanged();
 }
 function youtubeMeta(item) {
   const a = item.start ? formatTime(item.start) : '0:00';
@@ -173,6 +235,7 @@ async function updateLive() {
   const isMedia = s && (s.kind === 'video' || s.kind === 'youtube');
   $('#media-panel').classList.toggle('hidden', !isMedia);
   if (isMedia) updateMediaPanel();
+  remote.stateChanged();
 }
 
 function updateMediaPanel() {
@@ -405,13 +468,16 @@ async function openSettings() {
 
 // ======================= Écran de projection =======================
 function projectionAlive() { return Date.now() - state.lastSeen < 5000; }
+let lastProjSig = '';
 function updateProjPill() {
+  const sig = projectionAlive() + '/' + !!state.proj?.fullscreen;
+  if (sig !== lastProjSig) { lastProjSig = sig; remote.stateChanged(); }
   const pill = $('#proj-status');
   pill.className = 'pill';
   if (!projectionAlive()) { pill.classList.add('off'); pill.textContent = 'Écran de projection fermé'; }
   else if (state.proj?.fullscreen) { pill.classList.add('ok'); pill.textContent = 'Projection : plein écran ✓'; }
-  else { pill.classList.add('warn'); pill.textContent = 'Projection ouverte : cliquez dessus pour le plein écran'; }
-  $('#btn-open').textContent = projectionAlive() ? '📺 Écran de projection ouvert' : "📺 Ouvrir l'écran de projection";
+  else { pill.classList.add('warn'); pill.textContent = 'Cliquez sur la projection pour le plein écran'; }
+  $('#btn-open').textContent = projectionAlive() ? '📺 Projection ouverte' : "📺 Ouvrir l'écran de projection";
 }
 
 async function openProjection() {
@@ -461,6 +527,7 @@ channel.onmessage = (ev) => {
     state.lastSeen = Date.now();
     state.proj = m;
     updateMediaPanel();
+    remote.forwardStatus(m);
   } else if (m.type === 'bye') {
     state.lastSeen = 0;
   } else if (m.type === 'key') {
@@ -503,12 +570,12 @@ $('#btn-prev').onclick = () => go(-1);
 $('#btn-next').onclick = () => go(1);
 $('#btn-play').onclick = mediaToggle;
 $('#btn-restart').onclick = () => send({ type: 'media', action: 'restart' });
-$('#volume').oninput = (e) => {
-  state.volume = Number(e.target.value);
-  $('#vol-val').textContent = state.volume;
-  send({ type: 'media', action: 'volume', value: state.volume });
+$('#volume').oninput = (e) => setVolume(e.target.value);
+$('#btn-remote').onclick = () => { updateRemoteUi(); $('#dlg-remote').showModal(); };
+$('#opt-remote').onchange = (e) => remote.enable(e.target.checked);
+$('#btn-remote-newcode').onclick = () => {
+  if (confirm("Changer le code ? Les appareils déjà reliés devront scanner le nouveau QR code.")) remote.newCode();
 };
-$('#volume').onchange = () => db.setSetting('volume', state.volume);
 $('#seek').addEventListener('pointerdown', () => { state.seeking = true; });
 $('#seek').addEventListener('change', (e) => {
   state.seeking = false;
@@ -566,6 +633,7 @@ window.addEventListener('drop', (e) => {
   state.autoplay = await db.getSetting('autoplay', false);
   $('#volume').value = state.volume; $('#vol-val').textContent = state.volume;
   await reload();
+  await remote.init();
   send({ type: 'ping' });
   updateProjPill();
   if (!(await db.getSetting('helpSeen', false))) { $('#dlg-help').showModal(); db.setSetting('helpSeen', true); }

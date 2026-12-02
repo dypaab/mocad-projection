@@ -15,6 +15,7 @@ Les deux fenêtres communiquent par `BroadcastChannel`. Les fichiers sont stock�
 - Diapos texte (annonces, versets). Une ligne `---` sépare plusieurs diapos.
 - Écran noir, logo personnalisable.
 - Raccourcis : `→`/`←` (ou télécommande de présentation), `Espace` lecture/pause, `B` noir, `L` logo.
+- **Télécommande** (`remote.html`) : une tablette ou un téléphone pilote le PC (miniatures, suivant/précédent, noir, logo, lecture, volume). Liaison WebRTC via PeerJS ; le service gratuit 0.peerjs.com met seulement les appareils en contact. Activation et QR code : bouton « 📱 Télécommande » sur le PC.
 
 ## Mise en ligne (GitHub Pages)
 
@@ -32,6 +33,8 @@ Les deux fenêtres communiquent par `BroadcastChannel`. Les fichiers sont stock�
 
 ## Limites connues
 
+- La fenêtre de contrôle et l'écran de projection doivent être ouverts sur le même PC (la tablette sert uniquement de télécommande).
+- La télécommande demande Internet sur les deux appareils.
 - YouTube demande Internet. Certaines vidéos interdisent la lecture hors de YouTube : l'outil l'indique.
 - Effacer les données de navigation du navigateur efface la bibliothèque. Gardez vos fichiers d'origine.
 - Vidéos : MP4 (H.264) ou WebM recommandés.
